@@ -23,14 +23,18 @@ coverage:
 	@echo ""
 	@echo "Coverage report: $(COVERAGE_REPORT)/index.html"
 
-VER=0.2.1
+VER=0.2.2
 
 pack:
-	dotnet pack -c Release -p:PackageVersion=$(VER)
+	dotnet pack -c Release -p:PackageVersion=$(VER) \
+	-p:EmbedAllSources=true -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg
 
 # make push KEY=$(cat app_key.txt)
 push:
-	dotnet nuget push bin/Release/QiWa.Common.$(VER).nupkg \
+	dotnet nuget push bin/Release/QiWa.Common.$(VER).nupkg --skip-duplicate \
+		--api-key $(KEY) \
+		--source https://api.nuget.org/v3/index.json
+	dotnet nuget push bin/Release/QiWa.Common.$(VER).snupkg --skip-duplicate \
 		--api-key $(KEY) \
 		--source https://api.nuget.org/v3/index.json
 
