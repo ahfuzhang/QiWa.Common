@@ -23,7 +23,7 @@ coverage:
 	@echo ""
 	@echo "Coverage report: $(COVERAGE_REPORT)/index.html"
 
-VER=0.2.2
+VER=0.2.3
 
 pack:
 	dotnet pack -c Release -p:PackageVersion=$(VER) \
