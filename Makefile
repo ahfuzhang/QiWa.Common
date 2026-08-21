@@ -23,20 +23,28 @@ coverage:
 	@echo ""
 	@echo "Coverage report: $(COVERAGE_REPORT)/index.html"
 
-VER=0.2.3
+VER=0.2.4
 
+# not use opt: -p:SymbolPackageFormat=snupkg
+# 注意：分号 (;) 要写成 %3b
 pack:
 	dotnet pack -c Release -p:PackageVersion=$(VER) \
-	-p:EmbedAllSources=true -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg
+	--no-restore \
+	-p:DebugType=portable \
+	-p:DebugSymbols=true \
+	-p:IncludeSymbols=false \
+	-p:EmbedAllSources=true \
+	-p:AllowedOutputExtensionsInPackageBuildOutputFolder=".dll%3b.pdb"
 
 # make push KEY=$(cat app_key.txt)
 push:
 	dotnet nuget push bin/Release/QiWa.Common.$(VER).nupkg --skip-duplicate \
 		--api-key $(KEY) \
 		--source https://api.nuget.org/v3/index.json
-	dotnet nuget push bin/Release/QiWa.Common.$(VER).snupkg --skip-duplicate \
-		--api-key $(KEY) \
-		--source https://api.nuget.org/v3/index.json
+
+# 	dotnet nuget push bin/Release/QiWa.Common.$(VER).snupkg --skip-duplicate \
+# 		--api-key $(KEY) \
+# 		--source https://api.nuget.org/v3/index.json
 
 fmt:
 	dotnet format QiWa.Common.csproj
