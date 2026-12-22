@@ -270,8 +270,17 @@ public static class ProtobufUtils
                     return false;
                 }
 
+                // Compare in ulong before narrowing: (int)len wraps for len >= 2^31, which used to give a
+                // zero or negative bytesSkipped that passed the bounds check and moved the caller's position
+                // backwards (an infinite decode loop from 7 bytes of input). TryReadVarint succeeded, so
+                // pos + vbr <= buf.Length and the subtraction cannot go negative.
+                if (len > (ulong)(buf.Length - pos - vbr))
+                {
+                    return false;
+                }
+
                 bytesSkipped = vbr + (int)len;
-                return pos + bytesSkipped <= buf.Length;
+                return true;
             case WireType32Bit:
                 if (pos + 4 > buf.Length)
                 {

@@ -23,7 +23,7 @@ coverage:
 	@echo ""
 	@echo "Coverage report: $(COVERAGE_REPORT)/index.html"
 
-VER=0.2.4
+VER=0.2.5
 
 # not use opt: -p:SymbolPackageFormat=snupkg
 # 注意：分号 (;) 要写成 %3b

@@ -949,6 +949,41 @@ public class ProtobufUtilsTests
         Assert.Equal(3, bytesSkipped); // 1 varint byte + 2 data
     }
 
+    // Malicious lengths: the length must be compared before it is narrowed to int. Otherwise a length
+    // of 2^31 or more becomes a zero/negative skip, the caller's "pos += bytesSkipped" stands still or
+    // moves backwards, and the decode loop never ends (7 bytes of input are enough).
+    [Theory]
+    [InlineData(new byte[] { 0xF9, 0xFF, 0xFF, 0xFF, 0x0F })]                               // len = 2^32-7: (int)len = -7, skip = -2
+    [InlineData(new byte[] { 0xFB, 0xFF, 0xFF, 0xFF, 0x0F })]                               // len = 2^32-5: skip = 0
+    [InlineData(new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0x07 })]                               // len = 2^31-1: vbr + len overflows int
+    [InlineData(new byte[] { 0x81, 0x80, 0x80, 0x80, 0x10, 0xAA })]                         // len = 2^32+1: truncated to 1, only 1 byte present
+    [InlineData(new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01 })] // len = 2^64-1: (int)len = -1
+    public void SkipField_LenDelim_HugeLength_ReturnsFalse(byte[] buf)
+    {
+        bool ok = ProtobufUtils.SkipField(buf, 0, ProtobufUtils.WireTypeLenDelim, out _);
+        Assert.False(ok);
+    }
+
+    // Invariant callers rely on: when SkipField returns true, bytesSkipped is at least 1 and stays within
+    // the buffer, so a decode loop always moves forward and never reads out of bounds.
+    [Fact]
+    public void SkipField_ReturnsTrue_AlwaysMakesForwardProgressWithinBuffer()
+    {
+        var rnd = new Random(20261222);
+        var buf = new byte[16];
+        for (int i = 0; i < 200_000; i++)
+        {
+            rnd.NextBytes(buf);
+            int len = rnd.Next(0, buf.Length + 1);
+            int pos = rnd.Next(0, len + 1);
+            int wireType = rnd.Next(0, 8);
+            if (ProtobufUtils.SkipField(new ReadOnlySpan<byte>(buf, 0, len), pos, wireType, out int skipped))
+            {
+                Assert.InRange(skipped, 1, len - pos);
+            }
+        }
+    }
+
     // WireType32Bit (5)
 
     [Fact]
