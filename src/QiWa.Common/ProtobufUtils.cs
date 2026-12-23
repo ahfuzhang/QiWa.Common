@@ -30,6 +30,17 @@ public static class ProtobufUtils
     public static void WriteVarint(ref RentedBuffer buf, ulong value)
     {
         buf.Extend(10);
+        WriteVarintNoCheck(ref buf, value);
+    }
+
+    /// <summary>
+    /// Same as <see cref="WriteVarint"/> without the capacity check: the caller must have reserved enough room
+    /// (at most 10 bytes; 5 bytes for values below 2^35) with <see cref="RentedBuffer.Extend(int)"/>.
+    /// Writing past the reserved room throws IndexOutOfRangeException (the array bounds check still applies).
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void WriteVarintNoCheck(ref RentedBuffer buf, ulong value)
+    {
         var data = buf.Data!;
         int pos = buf.Length;
 

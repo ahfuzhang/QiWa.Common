@@ -23,18 +23,21 @@ coverage:
 	@echo ""
 	@echo "Coverage report: $(COVERAGE_REPORT)/index.html"
 
-VER=0.2.5
+VER=0.2.6
 
 # not use opt: -p:SymbolPackageFormat=snupkg
-# 注意：分号 (;) 要写成 %3b
+# .pdb 打进主包由 csproj 中的 AllowedOutputExtensionsInPackageBuildOutputFolder 控制，
+# 不要在这里用 -p: 传：命令行值会覆盖 SDK 默认的 .dll/.xml，且 %3b 不会被当成分隔符，
+# 导致 lib/ 为空（0.2.5 就是这样坏掉的）。
 pack:
 	dotnet pack -c Release -p:PackageVersion=$(VER) \
 	--no-restore \
 	-p:DebugType=portable \
 	-p:DebugSymbols=true \
 	-p:IncludeSymbols=false \
-	-p:EmbedAllSources=true \
-	-p:AllowedOutputExtensionsInPackageBuildOutputFolder=".dll%3b.pdb"
+	-p:EmbedAllSources=true
+	@unzip -l bin/Release/QiWa.Common.$(VER).nupkg | grep -q 'lib/.*QiWa.Common.dll' || \
+		(echo "ERROR: QiWa.Common.$(VER).nupkg has no lib/*.dll" && exit 1)
 
 # make push KEY=$(cat app_key.txt)
 push:

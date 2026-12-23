@@ -21,6 +21,11 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <CopyDebugSymbolFilesFromPackages>true</CopyDebugSymbolFilesFromPackages>
+    <!-- Ship .pdb inside the main nupkg, next to the SDK defaults (.dll .xml ...).
+         Do not pass this via `dotnet pack -p:` : a command-line value replaces the
+         defaults, and an escaped %3b is a literal char, not a separator, so the
+         lib/ folder ends up empty (that is what broke 0.2.5). -->
+    <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
   </PropertyGroup>
 
   <ItemGroup>

@@ -162,6 +162,135 @@ public struct RentedBuffer : IDisposable
         return default(Error);
     }
 
+    // ── AppendNoCheck ────────────────────────────────────────────────────────
+    // Same as the Append overloads above, minus the capacity check (Extend). The caller must have reserved enough
+    // room with Extend() beforehand, e.g. one Extend() for a whole run of writes whose total size is known.
+    // Writing past the reserved room is still memory safe: the CLR array bounds check throws
+    // IndexOutOfRangeException / ArgumentException instead of growing the buffer.
+
+    /// <summary>
+    /// Same as <see cref="Append(string)"/> without the capacity check. The caller must have reserved at least
+    /// UTF8.GetByteCount(s) bytes with <see cref="Extend(int)"/>.
+    /// </summary>
+    /// <param name="s">The string to append; it will be encoded as UTF-8 bytes</param>
+    /// <returns>An Error object</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Error AppendNoCheck(string s)
+    {
+        if (string.IsNullOrEmpty(s))
+        {
+            return default(Error);
+        }
+        Length += UTF8.GetBytes(s, 0, s.Length, Data, Length);
+        return default(Error);
+    }
+
+    /// <summary>
+    /// Same as <see cref="Append(byte)"/> without the capacity check. The caller must have reserved at least 1 byte
+    /// with <see cref="Extend(int)"/>.
+    /// </summary>
+    /// <param name="c">The byte to append</param>
+    /// <returns>An Error object</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Error AppendNoCheck(byte c)
+    {
+        Data[Length] = c;
+        Length++;
+        return default(Error);
+    }
+
+    /// <summary>
+    /// Same as <see cref="Append(ReadOnlySpan{byte})"/> without the capacity check. The caller must have reserved
+    /// at least s.Length bytes with <see cref="Extend(int)"/>.
+    /// </summary>
+    /// <param name="s">The byte sequence to append</param>
+    /// <returns>An Error object</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Error AppendNoCheck(ReadOnlySpan<byte> s)
+    {
+        if (s.IsEmpty)
+        {
+            return default(Error);
+        }
+        s.CopyTo(Data.AsSpan(Length));
+        Length += s.Length;
+        return default(Error);
+    }
+
+    /// <summary>
+    /// Same as <see cref="Append(long)"/> without the capacity check. The caller must have reserved at least
+    /// 20 bytes with <see cref="Extend(int)"/>; with less room Utf8Formatter.TryFormat fails and an error is returned.
+    /// </summary>
+    /// <param name="value">The integer to append</param>
+    /// <returns>An Error object</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Error AppendNoCheck(long value)
+    {
+        if (!Utf8Formatter.TryFormat(value, Data.AsSpan(Length), out int bytesWritten))
+        {
+            return new Error(code: CodeOfFormatFail, message: Utf8FormatterFailedMessage);
+        }
+        Length += bytesWritten;
+        return default(Error);
+    }
+
+    /// <summary>
+    /// Same as <see cref="Append(ulong)"/> without the capacity check. The caller must have reserved at least
+    /// 20 bytes with <see cref="Extend(int)"/>; with less room Utf8Formatter.TryFormat fails and an error is returned.
+    /// </summary>
+    /// <param name="value">The unsigned integer to append</param>
+    /// <returns>An Error object</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Error AppendNoCheck(System.UInt64 value)
+    {
+        if (!Utf8Formatter.TryFormat(value, Data.AsSpan(Length), out int bytesWritten))
+        {
+            return new Error(code: CodeOfFormatFail, message: Utf8FormatterFailedMessage);
+        }
+        Length += bytesWritten;
+        return default(Error);
+    }
+
+    /// <summary>
+    /// Same as <see cref="Append(double)"/> without the capacity check. The caller must have reserved enough room
+    /// (Append reserves 64 bytes) with <see cref="Extend(int)"/>; with less room Utf8Formatter.TryFormat fails and an
+    /// error is returned.
+    /// </summary>
+    /// <param name="value">The double value to append</param>
+    /// <returns>An Error object</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Error AppendNoCheck(double value)
+    {
+        if (!Utf8Formatter.TryFormat(value, Data.AsSpan(Length), out int bytesWritten))
+        {
+            return new Error(code: CodeOfFormatFail, message: Utf8FormatterFailedMessage);
+        }
+        Length += bytesWritten;
+        return default(Error);
+    }
+
+    /// <summary>
+    /// Same as <see cref="Append(bool)"/> without the capacity check. The caller must have reserved at least
+    /// 5 bytes with <see cref="Extend(int)"/>.
+    /// </summary>
+    /// <param name="value">The boolean value to append</param>
+    /// <returns>An Error object</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Error AppendNoCheck(bool value)
+    {
+        if (value)
+        {
+            "true"u8.CopyTo(Data.AsSpan(Length));
+            Length += 4;
+        }
+        else
+        {
+            "false"u8.CopyTo(Data.AsSpan(Length));
+            Length += 5;
+        }
+        return default(Error);
+    }
+
     private const int maxIntegerLength = 20;
     private const int maxBoolLength = 5;
     private const int maxUtcDatetimeLength = 28;
